@@ -144,7 +144,7 @@ void AMageOrb::Impact(const FHitResult& Hit)
     SparkPaths.Reserve(MageFlame::EmberCount);
     for (int32 I = 0; I < MageFlame::EmberCount; ++I)
     {
-        const float Angle = 2.f * PI * I / MageFlame::EmberCount;
+        const float Angle = 2.f * UE_PI * I / MageFlame::EmberCount;
         const FVector Ray(FMath::Cos(Angle), FMath::Sin(Angle), (I % 3 - 1) * 0.18f);
         const FVector Offset = Ray * (MageRules::BlastRadius * (1.f - (I % 2) * 0.42f));
         FHitResult Wall;
@@ -215,7 +215,7 @@ void AMageOrb::AnimateFlame()
         {
             // Two braided streams. Clamp the tail at the release point in the first few frames.
             const float Fraction = static_cast<float>(I / 2) / (MageFlame::EmberCount / 2 - 1);
-            const float Angle = Age * 18.f + Fraction * 5.f + (I % 2) * PI;
+            const float Angle = Age * 18.f + Fraction * 5.f + (I % 2) * UE_PI;
             const float Spiral = 13.f * (1.f - 0.65f * Fraction);
             const FVector Offset(-FMath::Min(Travel, 112.f * Fraction),
                                  Spiral * FMath::Cos(Angle), Spiral * FMath::Sin(Angle));

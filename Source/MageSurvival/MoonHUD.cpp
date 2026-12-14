@@ -78,7 +78,7 @@ void AMoonHUD::DrawHUD()
         bool bLastVisible = false;
         for (int I = 0; I <= Segments; ++I)
         {
-            const float Angle = I * 2.f * PI / Segments;
+            const float Angle = I * 2.f * UE_PI / Segments;
             const FVector P = Center + Radius * FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0);
             FVector2D Point = FVector2D::ZeroVector;
             const bool bVisible = PlayerOwner->ProjectWorldLocationToScreen(P, Point, true);

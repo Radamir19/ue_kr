@@ -1,0 +1,78 @@
+#!/bin/bash
+set -euo pipefail
+
+root="$(cd -- "$(dirname -- "$0")" && pwd)"
+cd "$root"
+mode="${1:---open}"
+case "$mode" in
+    --open|--prepare|--test) ;;
+    *) echo "bash Launch.command [--open|--prepare|--test]" >&2; exit 2 ;;
+esac
+project="$root/MageSurvival.uproject"
+platform="$(uname -s)"
+if [[ -z "${UE_ROOT:-}" ]]; then
+    for home in "/Users/Shared/Epic Games/UE_5.8" "$HOME/Unreal/UE_5.8" "$HOME/Epic Games/UE_5.8" "/opt/UE_5.8"; do
+        if [[ -d "$home/Engine" ]]; then UE_ROOT="$home"; break; fi
+    done
+fi
+if [[ -z "${UE_ROOT:-}" || ! -d "$UE_ROOT/Engine" ]]; then
+    echo 'Не найден движок. Укажите каталог, содержащий Engine, например:' >&2
+    echo 'UE_ROOT="/Users/Shared/Epic Games/UE_5.8" bash Launch.command' >&2
+    exit 1
+fi
+case "$platform" in
+    Darwin) platform=Mac; editor="$UE_ROOT/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor" ;;
+    Linux) editor="$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" ;;
+    *) echo "Поддерживается macOS или Linux." >&2; exit 1 ;;
+esac
+build="$UE_ROOT/Engine/Build/BatchFiles/$platform/Build.sh"
+if [[ ! -x "$editor" || ! -f "$build" ]]; then
+    echo "Проверьте установку Unreal Editor и Build.sh в $UE_ROOT" >&2
+    exit 1
+fi
+mkdir -p Saved/Logs
+echo "1/3  Сборка MageSurvivalEditor ($platform)"
+bash "$build" MageSurvivalEditor "$platform" Development "$project" -WaitMutex -NoHotReloadFromIDE
+cd "$root"
+common=(-unattended -NoSound -nosplash -nop4 -stdout -FullStdOutLogOutput)
+marker="$root/Saved/MageImport.ok"
+ready="$root/Saved/MageGraphs.ok"
+if [[ "$mode" != --open || ! -s "$ready" || ! -s "$marker" || ! -f Content/Mage/MoonCourt.umap ||
+      ! -f Content/Mage/M_Glow.uasset || ! -f Content/Mage/ABP_Hero.uasset ||
+      ! -f Content/Mage/ABP_Zombie.uasset || ! -d Content/Mage/Hero || ! -d Content/Mage/Zombie ]]; then
+    echo "2/3  Импорт моделей, проверка движений, создание карты"
+    # Use the built-in map before MoonCourt exists. A valid marker must come from this run.
+    : > "$marker"
+    : > "$ready"
+    "$editor" "$project" /Engine/Maps/Entry "${common[@]}" \
+        '-ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=False' \
+        "-ExecutePythonScript=$root/Scripts/prepare.py" "-abslog=$root/Saved/Logs/Import.log"
+    if [[ ! -s "$marker" || ! -f Content/Mage/MoonCourt.umap || ! -f Content/Mage/M_Glow.uasset ]]; then
+        echo 'Импорт не завершён. Откройте Saved/Logs/Import.log.' >&2
+        exit 1
+    fi
+    echo "3/3  Создание и компиляция Animation Blueprint"
+    "$editor" "$project" -run=MakeMageAnim "${common[@]}" -nullrhi "-abslog=$root/Saved/Logs/Graphs.log"
+    for name in Hero Zombie; do
+        if [[ ! -s "Content/Mage/ABP_$name.uasset" ]]; then
+            echo "Отсутствует ABP_$name. Откройте Saved/Logs/Graphs.log." >&2
+            exit 1
+        fi
+    done
+    "$editor" "$project" -run=MakeMageAnim -ValidateOnly "${common[@]}" -nullrhi "-abslog=$root/Saved/Logs/Validate.log"
+    echo OK > "$ready"
+fi
+
+case "$mode" in
+    --prepare) echo "Контент подготовлен." ;;
+    --test)
+        mkdir -p Saved/Automation
+        report="$(mktemp -d "$root/Saved/Automation/MoonCourt.XXXXXX")"
+        echo "Отчёт: $report"
+        "$editor" "$project" /Game/Mage/MoonCourt "${common[@]}" -nullrhi \
+            '-ExecCmds=Automation RunTests MageSurvival.Integration.MoonCourt' \
+            '-TestExit=Automation Test Queue Empty' "-ReportExportPath=$report"
+        python3 Scripts/check_report.py "$report/index.json"
+        ;;
+    --open) exec "$editor" "$project" /Game/Mage/MoonCourt ;;
+esac
