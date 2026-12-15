@@ -11,13 +11,13 @@ esac
 project="$root/MageSurvival.uproject"
 platform="$(uname -s)"
 if [[ -z "${UE_ROOT:-}" ]]; then
-    for home in "/Users/Shared/Epic Games/UE_5.8" "$HOME/Unreal/UE_5.8" "$HOME/Epic Games/UE_5.8" "/opt/UE_5.8"; do
+    for home in "/Users/Shared/Epic Games/UE_5.9" "$HOME/Unreal/UE_5.9" "$HOME/Epic Games/UE_5.9" "/opt/UE_5.9"; do
         if [[ -d "$home/Engine" ]]; then UE_ROOT="$home"; break; fi
     done
 fi
 if [[ -z "${UE_ROOT:-}" || ! -d "$UE_ROOT/Engine" ]]; then
     echo 'Не найден движок. Укажите каталог, содержащий Engine, например:' >&2
-    echo 'UE_ROOT="/Users/Shared/Epic Games/UE_5.8" bash Launch.command' >&2
+    echo 'UE_ROOT="/Users/Shared/Epic Games/UE_5.9" bash Launch.command' >&2
     exit 1
 fi
 case "$platform" in
@@ -31,16 +31,19 @@ if [[ ! -x "$editor" || ! -f "$build" ]]; then
     exit 1
 fi
 mkdir -p Saved/Logs
-echo "1/3  Сборка MageSurvivalEditor ($platform)"
+echo "Сборка MageSurvivalEditor ($platform)"
 bash "$build" MageSurvivalEditor "$platform" Development "$project" -WaitMutex -NoHotReloadFromIDE
 cd "$root"
 common=(-unattended -NoSound -nosplash -nop4 -stdout -FullStdOutLogOutput)
 marker="$root/Saved/MageImport.ok"
 ready="$root/Saved/MageGraphs.ok"
-if [[ "$mode" != --open || ! -s "$ready" || ! -s "$marker" || ! -f Content/Mage/MoonCourt.umap ||
-      ! -f Content/Mage/M_Glow.uasset || ! -f Content/Mage/ABP_Hero.uasset ||
-      ! -f Content/Mage/ABP_Zombie.uasset || ! -d Content/Mage/Hero || ! -d Content/Mage/Zombie ]]; then
-    echo "2/3  Импорт моделей, проверка движений, создание карты"
+# A fresh checkout contains the packages but no local Saved/ markers.
+# An empty marker means a previous preparation stopped before validation.
+if [[ "$mode" != --open || ( -e "$ready" && ! -s "$ready" ) ||
+      ! -s Content/Mage/MoonCourt.umap || ! -s Content/Mage/M_Glow.uasset ||
+      ! -s Content/Mage/ABP_Hero.uasset || ! -s Content/Mage/ABP_Zombie.uasset ||
+      ! -s Content/Mage/Hero/Hero.uasset || ! -s Content/Mage/Zombie/Zombie.uasset ]]; then
+    echo "Подготовка моделей, проверка анимаций и карты"
     # Use the built-in map before MoonCourt exists. A valid marker must come from this run.
     : > "$marker"
     : > "$ready"
@@ -51,7 +54,7 @@ if [[ "$mode" != --open || ! -s "$ready" || ! -s "$marker" || ! -f Content/Mage/
         echo 'Импорт не завершён. Откройте Saved/Logs/Import.log.' >&2
         exit 1
     fi
-    echo "3/3  Создание и компиляция Animation Blueprint"
+    echo "Компиляция и проверка Animation Blueprint"
     "$editor" "$project" -run=MakeMageAnim "${common[@]}" -nullrhi "-abslog=$root/Saved/Logs/Graphs.log"
     for name in Hero Zombie; do
         if [[ ! -s "Content/Mage/ABP_$name.uasset" ]]; then
