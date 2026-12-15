@@ -293,7 +293,7 @@ bool CheckGraph(UEdGraphPin* Result, const TArray<FClip>& Clips)
         const UAnimGraphNode_SequencePlayer* Player = Source ?
             Cast<UAnimGraphNode_SequencePlayer>(Source->GetOwningNode()) : nullptr;
         if (!Player || Player->Node.GetSequence() != Clip.Sequence ||
-            Player->Node.GetLoopAnimation() != Clip.bLoop ||
+            Player->Node.IsLooping() != Clip.bLoop ||
             !FMath::IsNearlyEqual(Player->Node.GetPlayRate(), Clip.Rate))
         {
             UE_LOG(LogMageGraph, Error, TEXT("Wrong sequence, loop or rate at %s (loop %d, rate %.2f)"),

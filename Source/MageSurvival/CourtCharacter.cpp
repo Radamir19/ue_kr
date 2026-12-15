@@ -63,7 +63,7 @@ void ACourtCharacter::SetUpRig(bool bHero)
     // Work in reference-pose component space. Importers differ in how they
     // preserve FBX axes and namespaces. The two supplied rigs differ 10x in size.
     const FReferenceSkeleton& Ref = Asset->GetRefSkeleton();
-    auto Bone = [&](const TCHAR* Suffix)
+    auto Bone = [&](const TCHAR* Suffix) -> int32
     {
         for (int32 Index = 0; Index < Ref.GetNum(); ++Index)
         {
