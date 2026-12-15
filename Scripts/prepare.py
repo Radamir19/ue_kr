@@ -1,4 +1,4 @@
-"""Generate MoonCourt and the two cast folders in a fresh, unattended UE editor."""
+"""Generate MoonCourt from the editor menu, editor startup or Launch.command."""
 
 from pathlib import Path
 
@@ -55,7 +55,6 @@ def import_fbx(source, directory):
     task.automated = True
     task.replace_existing = False
     task.save = True
-    task.async_ = False
 
     # Legacy FBX exposes take import settings via FbxImportUI. On builds with
     # Interchange enabled let the project FBX pipeline detect the skinned mesh.
@@ -91,7 +90,7 @@ def load_cast(project, name):
     on_disk = package_file(project, directory, "")
     existing = on_disk.is_dir() and any(on_disk.rglob("*.uasset"))
     if not existing:
-        source = project / "Art" / f"{name}.fbx"
+        source = project / "Content" / "SourceArt" / f"{name}.fbx"
         require(source.is_file(), f"missing {source}")
         import_fbx(source, directory)
 
@@ -194,5 +193,22 @@ def prepare():
     marker.write_text("OK\n", encoding="utf-8")
 
 
-if __name__ == "__main__":
+def prepare_in_editor():
+    if unreal.EditorLoadingAndSavingUtils.get_dirty_map_packages():
+        raise RuntimeError("Save your map changes before preparing MoonCourt.")
     prepare()
+    require(unreal.MageAssetLibrary.build_mage_graphs(False),
+            "could not build Animation Blueprints, see LogMageGraph")
+    project = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
+    for role in CLIPS:
+        path = package_file(project, ROOT + "/ABP_" + role)
+        require(path.is_file(), f"missing {path}")
+    unreal.log("MoonCourt: ready for Play")
+
+
+if __name__ == "__main__":
+    if "-unattended" in unreal.SystemLibrary.get_command_line().lower():
+        # Launch.command builds and reopens the graphs in separate processes.
+        prepare()
+    else:
+        prepare_in_editor()

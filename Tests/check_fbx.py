@@ -9,7 +9,7 @@ import bpy
 from mathutils import Vector
 
 
-ART = Path(__file__).resolve().parents[1] / "Art"
+ART = Path(__file__).resolve().parents[1] / "Content" / "SourceArt"
 # Counts include both endpoints. All frame indices below start at zero.
 CLIPS = {
     "Hero": {"Idle": 55, "Running": 23, "RunBack": 20, "RunLeft": 24,

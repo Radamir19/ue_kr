@@ -397,7 +397,12 @@ UMakeMageAnimCommandlet::UMakeMageAnimCommandlet()
 
 int32 UMakeMageAnimCommandlet::Main(const FString& Params)
 {
-    const bool bValidate = FParse::Param(*Params, TEXT("ValidateOnly"));
+    const bool bValidateOnly = FParse::Param(*Params, TEXT("ValidateOnly"));
+    return UMageAssetLibrary::BuildMageGraphs(bValidateOnly) ? 0 : 1;
+}
+
+bool UMageAssetLibrary::BuildMageGraphs(bool bValidateOnly)
+{
     const bool bHero = MageGraph::Prepare(TEXT("Hero"), {
         {TEXT("Idle"), NAME_None},
         {TEXT("Running"), TEXT("bForward")},
@@ -406,13 +411,13 @@ int32 UMakeMageAnimCommandlet::Main(const FString& Params)
         {TEXT("RunRight"), TEXT("bRight")},
         {TEXT("SpellCast"), TEXT("bAttack"), false, MageRules::CastRate},
         {TEXT("Death"), TEXT("bDead"), false}
-    }, bValidate);
+    }, bValidateOnly);
     const bool bZombie = MageGraph::Prepare(TEXT("Zombie"), {
         {TEXT("Idle"), NAME_None},
         {TEXT("Walk"), TEXT("bForward"), true, MageRules::WalkRate},
         {TEXT("Running"), TEXT("bRun")},
         {TEXT("HitRight"), TEXT("bAttack"), false, MageRules::SwingRate},
         {TEXT("FallBack"), TEXT("bDead"), false}
-    }, bValidate);
-    return bHero && bZombie ? 0 : 1;
+    }, bValidateOnly);
+    return bHero && bZombie;
 }
