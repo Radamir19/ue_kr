@@ -5,8 +5,8 @@ root="$(cd -- "$(dirname -- "$0")" && pwd)"
 cd "$root"
 mode="${1:---open}"
 case "$mode" in
-    --open|--prepare|--test) ;;
-    *) echo "bash Launch.command [--open|--prepare|--test]" >&2; exit 2 ;;
+    --open|--play|--prepare|--test) ;;
+    *) echo "bash Launch.command [--open|--play|--prepare|--test]" >&2; exit 2 ;;
 esac
 project="$root/MageSurvival.uproject"
 platform="$(uname -s)"
@@ -16,10 +16,11 @@ if [[ -z "${UE_ROOT:-}" ]]; then
     done
 fi
 if [[ -z "${UE_ROOT:-}" || ! -d "$UE_ROOT/Engine" ]]; then
-    echo 'Не найден движок. Укажите каталог, содержащий Engine, например:' >&2
+    echo 'Нужен Unreal Engine 5.8. Укажите каталог с папкой Engine.' >&2
     echo 'UE_ROOT="/Users/Shared/Epic Games/UE_5.8" bash Launch.command' >&2
     exit 1
 fi
+python3 Scripts/ue58.py --check-engine "$UE_ROOT"
 case "$platform" in
     Darwin) platform=Mac; editor="$UE_ROOT/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor" ;;
     Linux) editor="$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" ;;
@@ -37,9 +38,10 @@ cd "$root"
 common=(-unattended -NoSound -nosplash -nop4 -stdout -FullStdOutLogOutput)
 marker="$root/Saved/MageImport.ok"
 ready="$root/Saved/MageGraphs.ok"
-if [[ "$mode" != --open || ! -s "$ready" || ! -s "$marker" || ! -f Content/Mage/MoonCourt.umap ||
-      ! -f Content/Mage/M_Glow.uasset || ! -f Content/Mage/ABP_Hero.uasset ||
-      ! -f Content/Mage/ABP_Zombie.uasset || ! -d Content/Mage/Hero || ! -d Content/Mage/Zombie ]]; then
+if [[ "$mode" == --prepare || "$mode" == --test || ! -s "$ready" || ! -s "$marker" ||
+      ! -s Content/Mage/MoonCourt.umap || ! -s Content/Mage/M_Glow.uasset ||
+      ! -s Content/Mage/ABP_Hero.uasset || ! -s Content/Mage/ABP_Zombie.uasset ||
+      ! -d Content/Mage/Hero || ! -d Content/Mage/Zombie ]]; then
     echo "2/3  Импорт моделей, проверка движений, создание карты"
     # Use the built-in map before MoonCourt exists. A valid marker must come from this run.
     : > "$marker"
@@ -60,11 +62,16 @@ if [[ "$mode" != --open || ! -s "$ready" || ! -s "$marker" || ! -f Content/Mage/
         fi
     done
     "$editor" "$project" -run=MakeMageAnim -ValidateOnly "${common[@]}" -nullrhi "-abslog=$root/Saved/Logs/Validate.log"
+    python3 Scripts/ue58.py --archive
     echo OK > "$ready"
 fi
 
 case "$mode" in
     --prepare) echo "Контент подготовлен." ;;
+    --play)
+        exec "$editor" "$project" /Game/Mage/MoonCourt -game -windowed -ResX=1280 -ResY=720 \
+            "-abslog=$root/Saved/Logs/Play.log"
+        ;;
     --test)
         mkdir -p Saved/Automation
         report="$(mktemp -d "$root/Saved/Automation/MoonCourt.XXXXXX")"

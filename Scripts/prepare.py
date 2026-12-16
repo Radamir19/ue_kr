@@ -170,6 +170,8 @@ def make_glow(project):
 
 
 def prepare():
+    version = unreal.SystemLibrary.get_engine_version()
+    require(version.startswith("5.8."), f"Open the ue5.8 branch in Unreal Engine 5.8 (running {version})")
     project = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
     marker = project / "Saved" / "MageImport.ok"
     marker.parent.mkdir(parents=True, exist_ok=True)

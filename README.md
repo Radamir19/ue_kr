@@ -2,36 +2,40 @@
 
 Игра на выживание от третьего лица для **Unreal Engine 5.8**. На ночном дворе маг отбивается от зомби огненными шарами. Цель — продержаться как можно дольше и уничтожить больше врагов.
 
-## Как открыть проект для проверки
+## Версия проекта
 
-1. Скачайте проект целиком. В [Content/SourceArt](Content/SourceArt) находятся `Hero.fbx` и `Zombie.fbx` со скелетами, текстурами и анимациями. Карта, материалы, меши и Animation Blueprint в формате Unreal создаются локально при первом запуске.
-2. Откройте `MageSurvival.uproject` в UE 5.8 с установленными инструментами сборки C++. Если редактор предложит собрать модули, подтвердите сборку. Для импорта нужны включённые в проекте Python Editor Script Plugin и Editor Scripting Utilities.
-3. При запуске со стартовой карты `Entry` скрипт [init_unreal.py](Content/Python/init_unreal.py) вызывает [импорт FBX](Scripts/prepare.py) и сборку графов. Дождитесь открытия `MoonCourt`. В Content Browser откройте `Content/Mage`. Там должны появиться папки `Hero`, `Zombie`, материал `M_Glow`, карта `MoonCourt` и графы `ABP_Hero`, `ABP_Zombie`.
-4. Нажмите **Play**. Арена, герой и враги создаются в начале игры. В режиме редактирования карта пустая.
+Ветка `ue5.8` содержит исходный код и [оба исходных FBX](Content/SourceArt). Для первого запуска распакуйте её в отдельную папку. UE 5.8 создаст карту, персонажей, материалы и Animation Blueprint в `Content/Mage`. Не копируйте сюда пакеты `.uasset` и `.umap` из [версии для UE 5.9](https://github.com/Radamir19/ue_kr/tree/main). Они сохранены в более новой версии движка.
 
-Если редактор восстановил другую карту или пропустил автоматическую подготовку, сохраните свои изменения и выполните `Scripts/prepare.py` через **Tools → Execute Python Script**. Подробности импорта и компиляции графов видны в Output Log по сообщениям `MoonCourt` и `LogMageGraph`.
+## Запуск на macOS
 
-## Запуск через скрипт на macOS
+Понадобятся Unreal Engine 5.8, Xcode с инструментами сборки C++ и Metal, а также Python 3. При сообщении о недостающем компиляторе `metal` установите его командой `xcodebuild -downloadComponent MetalToolchain`.
 
-Нужны Unreal Engine 5.8 и совместимый с ним Xcode с инструментами сборки C++. Откройте Xcode хотя бы раз для начальной настройки. Для проверки отчёта теста используется Python 3. Импорт FBX выполняет встроенный Python редактора.
-
-Из папки с `MageSurvival.uproject` выполните в Терминале
+Чтобы запустить игру в отдельном окне, выполните в папке с `MageSurvival.uproject`
 
 ```bash
-bash Launch.command
+bash Launch.command --play
 ```
 
-Скрипт ищет UE в `/Users/Shared/Epic Games/UE_5.8`, `~/Unreal/UE_5.8` и `~/Epic Games/UE_5.8`. Для другой установки укажите папку, внутри которой лежит `Engine`.
+Скрипт ищет движок в `/Users/Shared/Epic Games/UE_5.8`, `~/Unreal/UE_5.8` и `~/Epic Games/UE_5.8`. Если движок на внешнем диске, укажите свой путь к каталогу, внутри которого лежит `Engine`.
 
 ```bash
-UE_ROOT="/путь/к/UE_5.8" bash Launch.command
+UE_ROOT="/Volumes/SSD/Epic Games/UE_5.8" bash Launch.command --play
 ```
 
-1. Скрипт собирает `MageSurvivalEditor`, импортирует модели из `Content/SourceArt/`, проверяет текстуры и анимации, создаёт материал `M_Glow` и карту `MoonCourt`.
-2. Командлет `MakeMageAnim` создаёт и компилирует `ABP_Hero` и `ABP_Zombie`. Затем он повторно загружает сохранённые графы и проверяет связи. Во время подготовки редактор может открываться и закрываться.
-3. Когда откроется карта, нажмите **Play** и щёлкните в игровом окне. Вне Play карта пустая. В режиме игры `AMoonGameMode` создаёт двор, героя и врагов.
+1. Скрипт проверяет версию движка и собирает `MageSurvivalEditor`.
+2. При первой подготовке редактор импортирует `Hero.fbx` и `Zombie.fbx`, проверяет текстуры и анимации, создаёт материал `M_Glow` и карту `MoonCourt`.
+3. Командлет `MakeMageAnim` создаёт и компилирует `ABP_Hero` и `ABP_Zombie`. В отдельном процессе редактор повторно загружает графы и проверяет их связи.
+4. После проверки скрипт сохраняет архив ассетов `Saved/Mage-UE58.zip`, затем запускает игру. В начале раунда должны быть видны маг, двор и зомби прямо перед игроком.
 
-При ошибке импорта через `Launch.command` смотрите `Saved/Logs/Import.log`, для графов — `Graphs.log` и `Validate.log` в том же каталоге. Скрипт проверяет существующие ассеты и сохраняет ручные изменения.
+Команда `bash Launch.command --prepare` повторяет проверку и сборку архива без запуска игры. Для открытия редактора используйте `bash Launch.command --open`. При ошибке смотрите `Import.log`, `Graphs.log`, `Validate.log` и `Play.log` в `Saved/Logs`.
+
+## Открытие через Unreal Editor
+
+1. Откройте `MageSurvival.uproject` в UE 5.8 с установленными инструментами сборки C++. Если редактор предложит собрать модули, подтвердите сборку.
+2. Со стартовой карты `Entry` скрипт [init_unreal.py](Content/Python/init_unreal.py) запускает подготовку. Дождитесь открытия `MoonCourt`. В Content Browser в папке `Content/Mage` должны появиться `Hero`, `Zombie`, `M_Glow`, `MoonCourt`, `ABP_Hero` и `ABP_Zombie`.
+3. Нажмите **Play** и щёлкните в игровом окне. В режиме редактирования карта пустая. В начале игры `AMoonGameMode` создаёт двор, героя и врагов.
+
+Если редактор восстановил другую карту или пропустил автоматическую подготовку, сохраните изменения и выполните [Scripts/prepare.py](Scripts/prepare.py) через **Tools → Execute Python Script**. Для этого в проекте включены Python Editor Script Plugin и Editor Scripting Utilities.
 
 ## Управление
 
@@ -80,7 +84,7 @@ UE_ROOT="/путь/к/UE_5.8" bash Launch.command
 bash Launch.command --test
 ```
 
-Тест [MageSurvival.Integration.MoonCourt](Source/MageSurvivalEditor/Private/Tests/MageIntegrationTest.cpp) запускает Play, имитирует ЛКМ, проверяет выпуск шара, попадание, падение зомби, оглушение соседнего врага, его бег и атаку, а также финальную позу героя после гибели. Новый отчёт создаётся в `Saved/Automation/MoonCourt.*/index.json`. Отсутствие результата или пропуск теста считается ошибкой. Для сборки и проверки ассетов без запуска Play есть `bash Launch.command --prepare`.
+Тест [MageSurvival.Integration.MoonCourt](Source/MageSurvivalEditor/Private/Tests/MageIntegrationTest.cpp) запускает Play, имитирует ЛКМ, проверяет выпуск шара, попадание, падение зомби, оглушение соседнего врага, его бег и атаку, а также финальную позу героя после гибели. Новый отчёт создаётся в `Saved/Automation/MoonCourt.*/index.json`. Отсутствие результата или пропуск теста считается ошибкой.
 
 В обычном Play дополнительно проверьте смену анимаций при движении в четырёх направлениях, видимость противников за пределами света фонарей, попадание в стену, уклонение во время замаха, полную анимацию смерти героя и перезапуск по R.
 
