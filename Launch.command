@@ -5,8 +5,8 @@ root="$(cd -- "$(dirname -- "$0")" && pwd)"
 cd "$root"
 mode="${1:---open}"
 case "$mode" in
-    --open|--prepare|--test) ;;
-    *) echo "bash Launch.command [--open|--prepare|--test]" >&2; exit 2 ;;
+    --open|--play|--prepare|--test) ;;
+    *) echo "bash Launch.command [--open|--play|--prepare|--test]" >&2; exit 2 ;;
 esac
 project="$root/MageSurvival.uproject"
 platform="$(uname -s)"
@@ -39,7 +39,7 @@ marker="$root/Saved/MageImport.ok"
 ready="$root/Saved/MageGraphs.ok"
 # A fresh checkout contains the packages but no local Saved/ markers.
 # An empty marker means a previous preparation stopped before validation.
-if [[ "$mode" != --open || ( -e "$ready" && ! -s "$ready" ) ||
+if [[ "$mode" == --prepare || "$mode" == --test || ( -e "$ready" && ! -s "$ready" ) ||
       ! -s Content/Mage/MoonCourt.umap || ! -s Content/Mage/M_Glow.uasset ||
       ! -s Content/Mage/ABP_Hero.uasset || ! -s Content/Mage/ABP_Zombie.uasset ||
       ! -s Content/Mage/Hero/Hero.uasset || ! -s Content/Mage/Zombie/Zombie.uasset ]]; then
@@ -68,6 +68,11 @@ fi
 
 case "$mode" in
     --prepare) echo "Контент подготовлен." ;;
+    --play)
+        "$editor" "$project" /Game/Mage/MoonCourt -game -windowed -ResX=1280 -ResY=720 \
+            "-abslog=$root/Saved/Logs/Play.log"
+        python3 Scripts/check_play.py "$root/Saved/Logs/Play.log"
+        ;;
     --test)
         mkdir -p Saved/Automation
         report="$(mktemp -d "$root/Saved/Automation/MoonCourt.XXXXXX")"
