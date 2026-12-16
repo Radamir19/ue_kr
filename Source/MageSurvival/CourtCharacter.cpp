@@ -1,14 +1,13 @@
 #include "CourtCharacter.h"
-#include "AssetRegistry/IAssetRegistry.h"
-#include "AssetRegistry/AssetData.h"
 #include "ReferenceSkeleton.h"
 #include "MageAnimInstance.h"
-#include "AssetRegistry/AssetRegistryModule.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "Modules/ModuleManager.h"
+#include "UObject/UObjectGlobals.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogMoonRig, Log, All);
 
 ACourtCharacter::ACourtCharacter()
 {
@@ -23,40 +22,19 @@ ACourtCharacter::ACourtCharacter()
     GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 }
 
-namespace
-{
-    USkeletalMesh* FindMesh(const FString& Folder)
-    {
-        IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
-        TArray<FAssetData> Items;
-        Registry.GetAssetsByPath(FName(*Folder), Items, true);
-#if WITH_EDITOR
-        if (Items.IsEmpty())
-        {
-            Registry.ScanPathsSynchronous({Folder}, true);
-            Registry.GetAssetsByPath(FName(*Folder), Items, true);
-        }
-#endif
-        for (const FAssetData& Item : Items)
-        {
-            if (Item.AssetClassPath == USkeletalMesh::StaticClass()->GetClassPathName())
-            {
-                return Cast<USkeletalMesh>(Item.GetAsset());
-            }
-        }
-        return nullptr;
-    }
-}
-
 void ACourtCharacter::SetUpRig(bool bHero)
 {
-    const FString Model = bHero ? TEXT("Hero") : TEXT("Zombie");
-    const FString Path = FString::Printf(TEXT("/Game/Mage/ABP_%s.ABP_%s_C"), *Model, *Model);
-    UClass* Anim = LoadClass<UMageAnimInstance>(nullptr, *Path);
-    USkeletalMesh* Asset = FindMesh(TEXT("/Game/Mage/") + Model);
-    if (!Anim || !Asset)
+    // In -game BeginPlay can run before the asset registry finishes discovery.
+    // The imported objects have fixed paths. Load the mesh before its AnimBP.
+    const TCHAR* Model = bHero ? TEXT("Hero") : TEXT("Zombie");
+    const TCHAR* MeshPath = bHero ? TEXT("/Game/Mage/Hero/Hero.Hero")
+                                  : TEXT("/Game/Mage/Zombie/Zombie.Zombie");
+    const TCHAR* AnimPath = bHero ? TEXT("/Game/Mage/ABP_Hero.ABP_Hero_C")
+                                  : TEXT("/Game/Mage/ABP_Zombie.ABP_Zombie_C");
+    USkeletalMesh* Asset = LoadObject<USkeletalMesh>(nullptr, MeshPath);
+    if (!Asset)
     {
-        UE_LOG(LogTemp, Error, TEXT("Missing %s mesh or Animation Blueprint. Run Launch.command first."), *Model);
+        UE_LOG(LogMoonRig, Error, TEXT("%s could not load skeletal mesh %s"), Model, MeshPath);
         return;
     }
 
@@ -75,7 +53,7 @@ void ACourtCharacter::SetUpRig(bool bHero)
     const int32 Hand = Bone(TEXT("RightHand")), Heel = Bone(TEXT("LeftToeBase")), Head = Bone(TEXT("Head"));
     if (L < 0 || R < 0 || Hand < 0 || Heel < 0 || Head < 0)
     {
-        UE_LOG(LogTemp, Error, TEXT("Mixamo bones missing in %s"), *Model);
+        UE_LOG(LogMoonRig, Error, TEXT("%s is missing required bones in %s"), Model, MeshPath);
         return;
     }
     auto Point = [&](int32 Index)
@@ -91,7 +69,7 @@ void ACourtCharacter::SetUpRig(bool bHero)
     const double Height = Point(Head).Z - Feet.Z;
     if (Height < 1.e-3)
     {
-        UE_LOG(LogTemp, Error, TEXT("Invalid standing height in %s"), *Model);
+        UE_LOG(LogMoonRig, Error, TEXT("%s has invalid standing height %.3f in %s"), Model, Height, MeshPath);
         return;
     }
     HandBone = Ref.GetBoneName(Hand);
@@ -102,7 +80,20 @@ void ACourtCharacter::SetUpRig(bool bHero)
     GetMesh()->SetRelativeLocationAndRotation(
         FVector(0, 0, -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() - Feet.Z * Scale),
         FRotator(0, Yaw, 0));
+
+    UClass* Anim = LoadClass<UMageAnimInstance>(nullptr, AnimPath);
+    if (!Anim)
+    {
+        UE_LOG(LogMoonRig, Error, TEXT("%s could not load animation class %s"), Model, AnimPath);
+        return;
+    }
     GetMesh()->SetAnimInstanceClass(Anim);
+    if (!HasRig())
+    {
+        UE_LOG(LogMoonRig, Error, TEXT("%s failed to initialize %s on %s"), Model, AnimPath, MeshPath);
+        return;
+    }
+    UE_LOG(LogMoonRig, Display, TEXT("Ready %s mesh=%s animation=%s"), Model, MeshPath, AnimPath);
 }
 
 FVector ACourtCharacter::RightPalm() const

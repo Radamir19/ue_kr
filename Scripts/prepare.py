@@ -100,6 +100,10 @@ def load_cast(project, name):
     objects = [ASSETS.load_asset(p) for p in paths]
     meshes = [a for a in objects if isinstance(a, unreal.SkeletalMesh)]
     require(len(meshes) == 1, f"{directory}: expected one skeletal mesh, found {len(meshes)}")
+    # Standalone startup loads this object before registry discovery finishes.
+    expected = f"{directory}/{name}.{name}"
+    require(meshes[0].get_path_name() == expected,
+            f"expected character mesh {expected}, found {meshes[0].get_path_name()}")
     skeleton = meshes[0].get_editor_property("skeleton")
     require(skeleton is not None, f"{name}: missing skeleton")
     slots = meshes[0].get_editor_property("materials")
@@ -170,6 +174,8 @@ def make_glow(project):
 
 
 def prepare():
+    version = unreal.SystemLibrary.get_engine_version()
+    require(version.startswith("5.8."), f"Open the ue5.8 branch in Unreal Engine 5.8 (running {version})")
     project = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
     marker = project / "Saved" / "MageImport.ok"
     marker.parent.mkdir(parents=True, exist_ok=True)

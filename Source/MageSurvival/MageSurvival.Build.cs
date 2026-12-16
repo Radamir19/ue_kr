@@ -7,7 +7,7 @@ public class MageSurvival : ModuleRules
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicIncludePaths.Add(ModuleDirectory);
         PublicDependencyModuleNames.AddRange(new[] {
-            "Core", "CoreUObject", "Engine", "InputCore", "AssetRegistry", "AnimGraphRuntime", "PhysicsCore"
+            "Core", "CoreUObject", "Engine", "InputCore", "AnimGraphRuntime", "PhysicsCore"
         });
     }
 }

@@ -5,21 +5,22 @@ root="$(cd -- "$(dirname -- "$0")" && pwd)"
 cd "$root"
 mode="${1:---open}"
 case "$mode" in
-    --open|--prepare|--test) ;;
-    *) echo "bash Launch.command [--open|--prepare|--test]" >&2; exit 2 ;;
+    --open|--play|--prepare|--test) ;;
+    *) echo "bash Launch.command [--open|--play|--prepare|--test]" >&2; exit 2 ;;
 esac
 project="$root/MageSurvival.uproject"
 platform="$(uname -s)"
 if [[ -z "${UE_ROOT:-}" ]]; then
-    for home in "/Users/Shared/Epic Games/UE_5.9" "$HOME/Unreal/UE_5.9" "$HOME/Epic Games/UE_5.9" "/opt/UE_5.9"; do
+    for home in "/Users/Shared/Epic Games/UE_5.8" "$HOME/Unreal/UE_5.8" "$HOME/Epic Games/UE_5.8" "/opt/UE_5.8"; do
         if [[ -d "$home/Engine" ]]; then UE_ROOT="$home"; break; fi
     done
 fi
 if [[ -z "${UE_ROOT:-}" || ! -d "$UE_ROOT/Engine" ]]; then
-    echo 'Не найден движок. Укажите каталог, содержащий Engine, например:' >&2
-    echo 'UE_ROOT="/Users/Shared/Epic Games/UE_5.9" bash Launch.command' >&2
+    echo 'Нужен Unreal Engine 5.8. Укажите каталог с папкой Engine.' >&2
+    echo 'UE_ROOT="/Users/Shared/Epic Games/UE_5.8" bash Launch.command' >&2
     exit 1
 fi
+python3 Scripts/ue58.py --check-engine "$UE_ROOT"
 case "$platform" in
     Darwin) platform=Mac; editor="$UE_ROOT/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor" ;;
     Linux) editor="$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" ;;
@@ -39,7 +40,7 @@ marker="$root/Saved/MageImport.ok"
 ready="$root/Saved/MageGraphs.ok"
 # A fresh checkout contains the packages but no local Saved/ markers.
 # An empty marker means a previous preparation stopped before validation.
-if [[ "$mode" != --open || ( -e "$ready" && ! -s "$ready" ) ||
+if [[ "$mode" == --prepare || "$mode" == --test || ( -e "$ready" && ! -s "$ready" ) ||
       ! -s Content/Mage/MoonCourt.umap || ! -s Content/Mage/M_Glow.uasset ||
       ! -s Content/Mage/ABP_Hero.uasset || ! -s Content/Mage/ABP_Zombie.uasset ||
       ! -s Content/Mage/Hero/Hero.uasset || ! -s Content/Mage/Zombie/Zombie.uasset ]]; then
@@ -63,11 +64,17 @@ if [[ "$mode" != --open || ( -e "$ready" && ! -s "$ready" ) ||
         fi
     done
     "$editor" "$project" -run=MakeMageAnim -ValidateOnly "${common[@]}" -nullrhi "-abslog=$root/Saved/Logs/Validate.log"
+    python3 Scripts/ue58.py --archive
     echo OK > "$ready"
 fi
 
 case "$mode" in
     --prepare) echo "Контент подготовлен." ;;
+    --play)
+        "$editor" "$project" /Game/Mage/MoonCourt -game -windowed -ResX=1280 -ResY=720 \
+            "-abslog=$root/Saved/Logs/Play.log"
+        python3 Scripts/check_play.py "$root/Saved/Logs/Play.log"
+        ;;
     --test)
         mkdir -p Saved/Automation
         report="$(mktemp -d "$root/Saved/Automation/MoonCourt.XXXXXX")"

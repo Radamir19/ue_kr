@@ -42,7 +42,7 @@ void AMoonHUD::DrawHUD()
 
     if (!Hero->HasRig())
     {
-        Label(TEXT("Missing assets: run Launch.command"), W/2,120*S,Gold,1.3f,true);
+        Label(TEXT("Hero setup failed. Check LogMoonRig in the game log."), W/2,120*S,Gold,1.3f,true);
         return;
     }
     if (!Hero->IsAlive())
