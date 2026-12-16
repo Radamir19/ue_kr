@@ -2,40 +2,45 @@
 
 Игра на выживание от третьего лица для **Unreal Engine 5.8**. На ночном дворе маг отбивается от зомби огненными шарами. Цель — продержаться как можно дольше и уничтожить больше врагов.
 
-## Версия проекта
+## Как открыть проект для проверки
 
-Ветка `ue5.8` содержит исходный код и [оба исходных FBX](Content/SourceArt). Для первого запуска распакуйте её в отдельную папку. UE 5.8 создаст карту, персонажей, материалы и Animation Blueprint в `Content/Mage`. Не копируйте сюда пакеты `.uasset` и `.umap` из [версии для UE 5.9](https://github.com/Radamir19/ue_kr/tree/main). Они сохранены в более новой версии движка.
+1. Скачайте проект целиком и распакуйте архив. Карта, модели, анимации и материалы уже лежат в [Content/Mage](Content/Mage). Вручную импортировать FBX не нужно.
+2. Откройте [MageSurvival.uproject](MageSurvival.uproject) в **UE 5.8** с установленными инструментами сборки C++. Если редактор предложит собрать модули, подтвердите сборку.
+3. Стартовая карта — [MoonCourt](Content/Mage/MoonCourt.umap). Если редактор восстановил другую карту, откройте `Content → Mage → MoonCourt` в Content Browser.
+4. Нажмите **Play** и щёлкните в игровом окне. **В режиме редактирования карта пустая.** В начале игры `AMoonGameMode` создаёт арену, героя и врагов.
 
-## Запуск на macOS
+Ассеты сохранены в **UE 5.8.4**. Для UE 5.9 есть [отдельная ветка с ассетами этой версии](https://github.com/Radamir19/ue_kr/tree/ue5.9). Распакуйте каждую версию в отдельную папку.
 
-Понадобятся Unreal Engine 5.8, Xcode с инструментами сборки C++ и Metal, а также Python 3. При сообщении о недостающем компиляторе `metal` установите его командой `xcodebuild -downloadComponent MetalToolchain`.
+| Что проверить | Где находится |
+|---|---|
+| Модели, скелеты, текстуры и анимации | [Hero](Content/Mage/Hero) и [Zombie](Content/Mage/Zombie) |
+| Animation Blueprint | [ABP_Hero](Content/Mage/ABP_Hero.uasset) и [ABP_Zombie](Content/Mage/ABP_Zombie.uasset) |
+| Материал свечения | [M_Glow](Content/Mage/M_Glow.uasset) |
+| Исходные FBX | [Content/SourceArt](Content/SourceArt) |
 
-Чтобы запустить игру в отдельном окне, выполните в папке с `MageSurvival.uproject`
+## Запуск через скрипт на macOS
+
+Для запуска скрипта понадобятся Xcode с инструментами сборки C++ и Python 3. Откройте Xcode хотя бы раз. Если Unreal сообщает об отсутствующем компиляторе `metal`, выполните `xcodebuild -downloadComponent MetalToolchain`.
+
+В Терминале перейдите в каталог с `MageSurvival.uproject` и выполните
 
 ```bash
-bash Launch.command --play
+bash Launch.command
 ```
 
-Скрипт ищет движок в `/Users/Shared/Epic Games/UE_5.8`, `~/Unreal/UE_5.8` и `~/Epic Games/UE_5.8`. Если движок на внешнем диске, укажите свой путь к каталогу, внутри которого лежит `Engine`.
+Скрипт находит UE 5.8 в `/Users/Shared/Epic Games/UE_5.8`, `~/Unreal/UE_5.8` или `~/Epic Games/UE_5.8`, собирает `MageSurvivalEditor` и открывает `MoonCourt`. Для другой установки укажите папку, внутри которой лежит `Engine`.
 
 ```bash
-UE_ROOT="/Volumes/SSD/Epic Games/UE_5.8" bash Launch.command --play
+UE_ROOT="/путь/к/UE_5.8" bash Launch.command
 ```
 
-1. Скрипт проверяет версию движка и собирает `MageSurvivalEditor`.
-2. При первой подготовке редактор импортирует `Hero.fbx` и `Zombie.fbx`, проверяет текстуры и анимации, создаёт материал `M_Glow` и карту `MoonCourt`.
-3. Командлет `MakeMageAnim` создаёт и компилирует `ABP_Hero` и `ABP_Zombie`. В отдельном процессе редактор повторно загружает графы и проверяет их связи.
-4. После проверки скрипт сохраняет архив ассетов `Saved/Mage-UE58.zip`, затем запускает игру. В начале раунда должны быть видны маг, двор и зомби прямо перед игроком.
+Чтобы сразу открыть игру в отдельном окне, выполните `bash Launch.command --play`. После закрытия окна скрипт проверит по `Saved/Logs/Play.log`, что у мага и зомби запустились модели и анимации. При сбое ищите сообщения `LogMoonRig` в этом файле.
 
-Команда `bash Launch.command --prepare` повторяет проверку и сборку архива без запуска игры. Для открытия редактора используйте `bash Launch.command --open`. При ошибке смотрите `Import.log`, `Graphs.log`, `Validate.log` и `Play.log` в `Saved/Logs`.
+### Проверка и восстановление ассетов
 
-## Открытие через Unreal Editor
+Для проверки закройте редактор и выполните `bash Launch.command --prepare`. Скрипт [prepare.py](Scripts/prepare.py) проверит модели, текстуры, анимации, материал и карту. Командлет [MakeMageAnim](Source/MageSurvivalEditor/MakeMageAnimCommandlet.cpp) скомпилирует оба Animation Blueprint и повторно проверит сохранённые графы. После проверки скрипт сохранит `Saved/Mage-UE58.zip` и выведет сообщение «Контент подготовлен».
 
-1. Откройте `MageSurvival.uproject` в UE 5.8 с установленными инструментами сборки C++. Если редактор предложит собрать модули, подтвердите сборку.
-2. Со стартовой карты `Entry` скрипт [init_unreal.py](Content/Python/init_unreal.py) запускает подготовку. Дождитесь открытия `MoonCourt`. В Content Browser в папке `Content/Mage` должны появиться `Hero`, `Zombie`, `M_Glow`, `MoonCourt`, `ABP_Hero` и `ABP_Zombie`.
-3. Нажмите **Play** и щёлкните в игровом окне. В режиме редактирования карта пустая. В начале игры `AMoonGameMode` создаёт двор, героя и врагов.
-
-Если редактор восстановил другую карту или пропустил автоматическую подготовку, сохраните изменения и выполните [Scripts/prepare.py](Scripts/prepare.py) через **Tools → Execute Python Script**. Для этого в проекте включены Python Editor Script Plugin и Editor Scripting Utilities.
+Если папка `Content/Mage` полностью отсутствует, этот же режим создаст ассеты из исходных FBX. Для частично повреждённой папки восстановите недостающие файлы из репозитория. Подробности проверки сохраняются в `Saved/Logs/Import.log`, `Saved/Logs/Graphs.log` и `Saved/Logs/Validate.log`.
 
 ## Управление
 
@@ -78,7 +83,7 @@ UE_ROOT="/Volumes/SSD/Epic Games/UE_5.8" bash Launch.command --play
 
 ## Проверка
 
-Для проверки в движке закройте редактор и запустите из корня проекта
+Для игрового теста закройте редактор и выполните команду из корня проекта. Для проверки отчёта нужен Python 3.
 
 ```bash
 bash Launch.command --test

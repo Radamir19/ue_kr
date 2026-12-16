@@ -13,6 +13,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
+#include "UObject/UnrealType.h"
 
 #include <algorithm>
 #include <cmath>
@@ -191,6 +192,11 @@ ARitualArena::ARitualArena()
     Moon->SetRelativeRotation(FRotator(-42, 159, 0));
     Moon->SetLightColor(FLinearColor(0.52f, 0.73f, 1.f));
     Moon->SetIntensity(3.1f);
+    // The sky fill stays at priority 0. Select moonlight for fog and translucency.
+    if (const FIntProperty* Priority = FindFProperty<FIntProperty>(Moon->GetClass(), TEXT("ForwardShadingPriority")))
+    {
+        Priority->SetPropertyValue_InContainer(Moon, 1);
+    }
 
     UDirectionalLightComponent* Fill = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("SkyBounce"));
     Fill->SetupAttachment(Origin);

@@ -32,17 +32,19 @@ if [[ ! -x "$editor" || ! -f "$build" ]]; then
     exit 1
 fi
 mkdir -p Saved/Logs
-echo "1/3  Сборка MageSurvivalEditor ($platform)"
+echo "Сборка MageSurvivalEditor ($platform)"
 bash "$build" MageSurvivalEditor "$platform" Development "$project" -WaitMutex -NoHotReloadFromIDE
 cd "$root"
 common=(-unattended -NoSound -nosplash -nop4 -stdout -FullStdOutLogOutput)
 marker="$root/Saved/MageImport.ok"
 ready="$root/Saved/MageGraphs.ok"
-if [[ "$mode" == --prepare || "$mode" == --test || ! -s "$ready" || ! -s "$marker" ||
+# A fresh checkout contains the packages but no local Saved/ markers.
+# An empty marker means a previous preparation stopped before validation.
+if [[ "$mode" == --prepare || "$mode" == --test || ( -e "$ready" && ! -s "$ready" ) ||
       ! -s Content/Mage/MoonCourt.umap || ! -s Content/Mage/M_Glow.uasset ||
       ! -s Content/Mage/ABP_Hero.uasset || ! -s Content/Mage/ABP_Zombie.uasset ||
-      ! -d Content/Mage/Hero || ! -d Content/Mage/Zombie ]]; then
-    echo "2/3  Импорт моделей, проверка движений, создание карты"
+      ! -s Content/Mage/Hero/Hero.uasset || ! -s Content/Mage/Zombie/Zombie.uasset ]]; then
+    echo "Подготовка моделей, проверка анимаций и карты"
     # Use the built-in map before MoonCourt exists. A valid marker must come from this run.
     : > "$marker"
     : > "$ready"
@@ -53,7 +55,7 @@ if [[ "$mode" == --prepare || "$mode" == --test || ! -s "$ready" || ! -s "$marke
         echo 'Импорт не завершён. Откройте Saved/Logs/Import.log.' >&2
         exit 1
     fi
-    echo "3/3  Создание и компиляция Animation Blueprint"
+    echo "Компиляция и проверка Animation Blueprint"
     "$editor" "$project" -run=MakeMageAnim "${common[@]}" -nullrhi "-abslog=$root/Saved/Logs/Graphs.log"
     for name in Hero Zombie; do
         if [[ ! -s "Content/Mage/ABP_$name.uasset" ]]; then
@@ -69,8 +71,9 @@ fi
 case "$mode" in
     --prepare) echo "Контент подготовлен." ;;
     --play)
-        exec "$editor" "$project" /Game/Mage/MoonCourt -game -windowed -ResX=1280 -ResY=720 \
+        "$editor" "$project" /Game/Mage/MoonCourt -game -windowed -ResX=1280 -ResY=720 \
             "-abslog=$root/Saved/Logs/Play.log"
+        python3 Scripts/check_play.py "$root/Saved/Logs/Play.log"
         ;;
     --test)
         mkdir -p Saved/Automation
